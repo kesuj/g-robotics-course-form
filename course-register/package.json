@@ -1,12 +1,7 @@
 {
-  "name": "react-typescript",
+  "name": "g-robotics-course-form",
   "version": "1.0.0",
-  "description": "React and TypeScript example starter project",
-  "keywords": [
-    "typescript",
-    "react",
-    "starter"
-  ],
+  "description": "Course registration form for G.Robotics",
   "main": "src/index.tsx",
   "dependencies": {
     "loader-utils": "3.2.1",
@@ -30,5 +25,6 @@
     "not dead",
     "not ie <= 11",
     "not op_mini all"
-  ]
+  ],
+  "homepage": "."
 }
