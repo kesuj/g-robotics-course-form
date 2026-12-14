@@ -1,44 +1,66 @@
 /**
  * G.Robotics course registrations -> Google Sheet.
  *
- * Paste this over the code in your existing Apps Script project (the one behind the form's
- * script.google.com/.../exec link), then: Deploy > Manage deployments > edit (pencil) >
- * Version: New version > Deploy. The link stays the same, so the website needs no change.
- *
  * Every field the form sends becomes a column. If the form later sends a new field,
  * a new column is added automatically, so this script does not need editing per course.
+ *
+ * After changing this code: Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy.
+ * The web app link stays the same, so the website needs no change.
  */
-var SHEET_NAME = "Registrations";
-var FIRST_COLUMNS = ["Timestamp", "status", "course", "name", "age", "phone", "email", "time", "education", "school",
-                     "guardianName", "guardianPhone", "message", "source", "courseId"];
+// The spreadsheet's ID (the long code in its address). Leave "" if this script was opened from the sheet itself.
+const SHEET_ID = "";
+const SHEET_NAME = "Registrations";
+const FIRST_COLUMNS = ["Timestamp", "status", "course", "name", "age", "phone", "email", "time", "education", "school",
+                       "guardianName", "guardianPhone", "message", "source", "courseId"];
+
+function book_() {
+  return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function reply_(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Opening the web app link in a browser shows whether the script can reach the sheet.
+function doGet() {
+  try {
+    const ss = book_();
+    return reply_({ success: true, message: "G. Robotics registration system is running.", spreadsheet: ss.getName(), sheetFound: !!ss.getSheetByName(SHEET_NAME) });
+  } catch (error) {
+    return reply_({ success: false, error: error.message });
+  }
+}
 
 function doPost(e) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  const lock = LockService.getScriptLock();
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    var p = (e && e.parameter) || {};
+    lock.waitLock(20000);
+    const ss = book_();
+    const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    const p = (e && e.parameter) || {};
 
-    var headers = sheet.getLastColumn() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
-    if (!headers.length || headers.join("") === "") {
-      headers = FIRST_COLUMNS.slice();
-    }
-    Object.keys(p).forEach(function (k) { if (headers.indexOf(k) === -1) headers.push(k); });
+    let headers = sheet.getLastColumn() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String) : [];
+    if (headers.join("") === "") headers = FIRST_COLUMNS.slice();
+    const known = headers.map(function (h) { return h.trim().toLowerCase(); });
+    FIRST_COLUMNS.concat(Object.keys(p)).forEach(function (k) {
+      if (known.indexOf(k.toLowerCase()) === -1) { headers.push(k); known.push(k.toLowerCase()); }
+    });
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
     sheet.setFrozenRows(1);
 
-    var row = headers.map(function (h) {
-      if (h === "Timestamp") return new Date();
-      var value = p[h] === undefined ? "" : String(p[h]);
+    const sent = {};
+    Object.keys(p).forEach(function (k) { sent[k.toLowerCase()] = String(p[k]); });
+    const row = known.map(function (h) {
+      if (h === "timestamp") return new Date();
+      const value = sent[h] === undefined ? "" : sent[h];
       // stop a typed value such as "=IMPORT..." from running as a formula in the sheet
-      return /^[=+\-@]/.test(value) ? "'" + value : value;
+      return /^[=+@-]/.test(value) ? "'" + value : value;
     });
     sheet.appendRow(row);
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+    return reply_({ success: true });
+  } catch (error) {
+    return reply_({ success: false, error: String(error) });
   } finally {
-    lock.releaseLock();
+    try { lock.releaseLock(); } catch (ignore) {}
   }
 }

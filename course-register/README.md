@@ -33,8 +33,9 @@ If the age is under 18 it also asks for a parent or guardian's name and phone. T
 
 The form sends more fields than the first version did. Update the Apps Script so they are saved:
 
-1. Open the Google Sheet, then Extensions > Apps Script.
+1. Open the Apps Script project behind the form's link (script.google.com > My Projects).
 2. Replace the code with `apps-script/Code.gs` from this repo and save.
+   If the script is a separate project (not opened from the sheet), put the spreadsheet's ID in `SHEET_ID` at the top.
 3. Deploy > Manage deployments > edit > Version: New version > Deploy.
 
 The link in `SCRIPT_URL` stays the same. Entries appear in a sheet tab named "Registrations".
